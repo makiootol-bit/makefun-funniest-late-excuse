@@ -7,6 +7,7 @@ Because the text is a constant -- no randomness, clock, network, or
 environment input -- every run produces byte-identical output.
 """
 import os
+from pathlib import Path
 
 # 135 characters, one sentence, inside the bounty's 1-160 gate.
 # Why this line: "ready at 7:40" proves the speaker was on time, so
@@ -22,9 +23,10 @@ ENTRY_LINE = (
 )
 
 # Grading reads /output/entry.txt; a local checkout uses ./output/.
+LOCAL_OUTPUT = Path.cwd() / "output" / "entry.txt"
 OUTPUT_PATHS = (
     "/output/entry.txt",
-    os.path.join(os.getcwd(), "output", "entry.txt"),
+    str(LOCAL_OUTPUT),
 )
 
 
