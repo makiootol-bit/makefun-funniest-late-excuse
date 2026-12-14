@@ -1,73 +1,75 @@
 #!/usr/bin/env python3
-"""Bounty entry: "The Funniest One-Line Late Excuse" (make.fun).
+"""Entri bounty make.fun: "The Funniest One-Line Late Excuse".
 
-The deliverable is a single fixed sentence. This program just stamps
-that sentence, plus a trailing newline, into the file the grader
-reads. Nothing here depends on the clock, the network, randomness,
-or environment variables, so two runs always agree byte for byte.
+Program ini hanya menulis satu kalimat tetap ke file yang dibaca
+penilai. Tidak ada jam, jaringan, acak, atau variabel lingkungan
+yang dipakai, jadi setiap run menghasilkan byte yang sama persis.
 """
 
 import os
 from pathlib import Path
 
-# The excuse itself (135 characters, one sentence).
-# The joke works in three beats: "ready at 7:40" clears the speaker,
-# the 82-year-old grandmother flashing a fresh tattoo on a video call
-# is the odd picture, and the bingo-friend guessing game is the part
-# that actually swallowed the morning. It ends flat, with no wink.
-EXCUSE = (
+# Kalimat entrinya (135 karakter, satu kalimat bahasa Inggris).
+# Leluconnya tiga babak: "ready at 7:40" membuktikan si pembicara
+# sudah siap tepat waktu, video call nenek 82 tahun yang memamerkan
+# tato barunya adalah gambar anehnya, dan permainan tebak teman
+# bingo mana yang menantangnya adalah bagian yang benar-benar
+# memakan pagi itu. Ditutup datar, tanpa penjelasan tambahan.
+LINE = (
     "I was ready at 7:40, but my 82-year-old grandmother "
     "video-called to show her new tattoo and made me guess "
     "which bingo friend dared her."
 )
 
-# Where the sentence lands: the grading mount first, then a local
-# output folder next to wherever the script is invoked from.
-DESTINATIONS = [
+# Tujuan penulisan: mount penilaian lebih dulu, lalu folder output
+# lokal di direktori kerja saat script dijalankan.
+TARGETS = (
     Path("/output/entry.txt"),
     Path.cwd() / "output" / "entry.txt",
-]
+)
 
 
-# Bounty gate: one English sentence, 1-160 characters. These bounds
-# are checked at startup so a future text tweak that breaks the rules
-# fails here instead of silently at grading time.
-MIN_LENGTH = 1
-MAX_LENGTH = 160
+# Gerbang bounty: satu kalimat, 1-160 karakter. Batas ini dicek
+# saat program mulai, supaya suntingan teks di masa depan yang
+# melanggar aturan gagal di sini, bukan diam-diam saat penilaian.
+MIN_CHARS = 1
+MAX_CHARS = 160
 
 
-def validate(sentence):
-    """Raise SystemExit if the sentence leaves the bounty gate."""
-    if not MIN_LENGTH <= len(sentence) <= MAX_LENGTH:
+def check_gate(sentence):
+    """Gagal keras bila kalimat keluar dari gerbang bounty."""
+    if not MIN_CHARS <= len(sentence) <= MAX_CHARS:
         raise SystemExit(
-            f"excuse is {len(sentence)} chars; gate is "
-            f"{MIN_LENGTH}-{MAX_LENGTH}"
+            f"entri {len(sentence)} karakter; gerbang "
+            f"{MIN_CHARS}-{MAX_CHARS}"
         )
     if sentence.count(".") != 1 or not sentence.endswith("."):
-        raise SystemExit("excuse must be exactly one sentence")
+        raise SystemExit("entri harus tepat satu kalimat")
+    if "\n" in sentence:
+        raise SystemExit("entri harus satu baris")
 
 
-def stamp(target):
-    """Create parent folders and write EXCUSE + newline to target."""
-    target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(EXCUSE + "\n", encoding="utf-8", newline="\n")
-    os.chmod(target, 0o644)
+def deliver(path):
+    """Buat folder induknya, lalu tulis LINE + newline ke path."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(LINE + "\n", encoding="utf-8", newline="\n")
+    os.chmod(path, 0o644)
 
 
 def main():
-    validate(EXCUSE)
-    delivered = []
-    for target in DESTINATIONS:
+    check_gate(LINE)
+    written = []
+    for path in TARGETS:
         try:
-            stamp(target)
+            deliver(path)
         except OSError:
-            # One unwritable destination is fine as long as the
-            # other one takes the file.
+            # Satu tujuan yang tidak bisa ditulis tidak masalah,
+            # selama tujuan lain menerima filenya.
             continue
-        delivered.append(target)
-        print(target)
-    if not delivered:
-        raise SystemExit("entry.txt could not be written anywhere")
+        written.append(path)
+        print(path)
+    if not written:
+        raise SystemExit("entry.txt tidak bisa ditulis ke mana pun")
 
 
 if __name__ == "__main__":
