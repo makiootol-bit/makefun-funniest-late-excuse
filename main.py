@@ -1,70 +1,73 @@
 #!/usr/bin/env python3
-"""Entry for the make.fun bounty "The Funniest One-Line Late Excuse".
+"""Bounty entry: "The Funniest One-Line Late Excuse" (make.fun).
 
-The whole entry is one fixed sentence. It is written to the grading
-path (/output/entry.txt) and, for local runs, to ./output/entry.txt.
-Because the text is a constant -- no randomness, clock, network, or
-environment input -- every run produces byte-identical output.
+The deliverable is a single fixed sentence. This program just stamps
+that sentence, plus a trailing newline, into the file the grader
+reads. Nothing here depends on the clock, the network, randomness,
+or environment variables, so two runs always agree byte for byte.
 """
+
 import os
 from pathlib import Path
 
-# 135 characters, one sentence, inside the bounty's 1-160 gate.
-# Why this line: "ready at 7:40" proves the speaker was on time, so
-# the blame lands on the detour; an 82-year-old grandmother showing
-# off a new tattoo on a video call is the unexpected image; and the
-# guessing game over which bingo friend dared her is the twist that
-# actually ate the time, so the delay keeps growing in the reader's
-# head. No traffic or dog cliche, and it ends deadpan.
-ENTRY_LINE = (
+# The excuse itself (135 characters, one sentence).
+# The joke works in three beats: "ready at 7:40" clears the speaker,
+# the 82-year-old grandmother flashing a fresh tattoo on a video call
+# is the odd picture, and the bingo-friend guessing game is the part
+# that actually swallowed the morning. It ends flat, with no wink.
+EXCUSE = (
     "I was ready at 7:40, but my 82-year-old grandmother "
     "video-called to show her new tattoo and made me guess "
     "which bingo friend dared her."
 )
 
-# Grading reads /output/entry.txt; a local checkout uses ./output/.
-LOCAL_OUTPUT = Path.cwd() / "output" / "entry.txt"
-OUTPUT_PATHS = (
-    "/output/entry.txt",
-    str(LOCAL_OUTPUT),
-)
+# Where the sentence lands: the grading mount first, then a local
+# output folder next to wherever the script is invoked from.
+DESTINATIONS = [
+    Path("/output/entry.txt"),
+    Path.cwd() / "output" / "entry.txt",
+]
 
 
-# The bounty gate: UTF-8 output of 1-160 characters, one sentence.
-MIN_CHARS = 1
-MAX_CHARS = 160
+# Bounty gate: one English sentence, 1-160 characters. These bounds
+# are checked at startup so a future text tweak that breaks the rules
+# fails here instead of silently at grading time.
+MIN_LENGTH = 1
+MAX_LENGTH = 160
 
 
-def check_entry(line):
-    """Fail loudly if the line ever drifts outside the bounty gate."""
-    if not MIN_CHARS <= len(line) <= MAX_CHARS:
-        raise SystemExit(f"entry line is {len(line)} chars, gate is 1-160")
-    if line.count(".") != 1 or not line.endswith("."):
-        raise SystemExit("entry must be exactly one sentence")
+def validate(sentence):
+    """Raise SystemExit if the sentence leaves the bounty gate."""
+    if not MIN_LENGTH <= len(sentence) <= MAX_LENGTH:
+        raise SystemExit(
+            f"excuse is {len(sentence)} chars; gate is "
+            f"{MIN_LENGTH}-{MAX_LENGTH}"
+        )
+    if sentence.count(".") != 1 or not sentence.endswith("."):
+        raise SystemExit("excuse must be exactly one sentence")
 
 
-def write_entry(path):
-    """Write ENTRY_LINE plus one newline to *path*, mode 0644."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="\n") as handle:
-        handle.write(ENTRY_LINE + "\n")
-    os.chmod(path, 0o644)
+def stamp(target):
+    """Create parent folders and write EXCUSE + newline to target."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(EXCUSE + "\n", encoding="utf-8", newline="\n")
+    os.chmod(target, 0o644)
 
 
 def main():
-    check_entry(ENTRY_LINE)
-    # Write to every destination that accepts it (identical bytes
-    # either way) and fail only if none of them could be written.
-    written = []
-    for path in OUTPUT_PATHS:
+    validate(EXCUSE)
+    delivered = []
+    for target in DESTINATIONS:
         try:
-            write_entry(path)
+            stamp(target)
         except OSError:
+            # One unwritable destination is fine as long as the
+            # other one takes the file.
             continue
-        written.append(path)
-        print(path)
-    if not written:
-        raise SystemExit("could not write entry.txt to any output path")
+        delivered.append(target)
+        print(target)
+    if not delivered:
+        raise SystemExit("entry.txt could not be written anywhere")
 
 
 if __name__ == "__main__":
