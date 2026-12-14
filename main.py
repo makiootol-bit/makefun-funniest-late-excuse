@@ -28,6 +28,19 @@ OUTPUT_PATHS = (
 )
 
 
+# The bounty gate: UTF-8 output of 1-160 characters, one sentence.
+MIN_CHARS = 1
+MAX_CHARS = 160
+
+
+def check_entry(line):
+    """Fail loudly if the line ever drifts outside the bounty gate."""
+    if not MIN_CHARS <= len(line) <= MAX_CHARS:
+        raise SystemExit(f"entry line is {len(line)} chars, gate is 1-160")
+    if line.count(".") != 1 or not line.endswith("."):
+        raise SystemExit("entry must be exactly one sentence")
+
+
 def write_entry(path):
     """Write ENTRY_LINE plus one newline to *path*, mode 0644."""
     os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -37,6 +50,7 @@ def write_entry(path):
 
 
 def main():
+    check_entry(ENTRY_LINE)
     # Write to every destination that accepts it (identical bytes
     # either way) and fail only if none of them could be written.
     written = []
