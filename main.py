@@ -28,7 +28,6 @@ TARGETS = (
     Path.cwd() / "output" / "entry.txt",
 )
 
-
 # Gerbang bounty: satu kalimat, 1-160 karakter. Batas ini dicek
 # saat program mulai, supaya suntingan teks di masa depan yang
 # melanggar aturan gagal di sini, bukan diam-diam saat penilaian.
@@ -38,6 +37,8 @@ MAX_CHARS = 160
 
 def check_gate(sentence):
     """Gagal keras bila kalimat keluar dari gerbang bounty."""
+    # Validasi tambahan: panjang persis entri final ini.
+    assert len(sentence) == 135, f"panjang entri berubah: {len(sentence)}"
     if not MIN_CHARS <= len(sentence) <= MAX_CHARS:
         raise SystemExit(
             f"entri {len(sentence)} karakter; gerbang "
